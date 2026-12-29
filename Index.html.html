@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#211d20">
+<title>My 2027 Life Dashboard</title>
+<style>
+:root{
+ --bg:#211d20;--bg2:#292427;--panel:#302a2e;--panel2:#393237;--line:#51464c;
+ --text:#f4f0eb;--muted:#b8adaf;--soft:#8f8589;--teal:#70c9bd;--green:#9bc6a1;
+ --gold:#d6b77a;--blue:#8bb7c5;--red:#c9877d;--shadow:0 14px 35px #100d0f55;
+}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% -20%,#49363d 0%,var(--bg) 52%);color:var(--text);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer}
+.shell{max-width:1500px;margin:auto;padding:26px clamp(16px,3vw,42px) 48px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:18px;margin-bottom:22px}
+.eyebrow{color:var(--muted);font-size:11px;letter-spacing:2.4px;text-transform:uppercase}
+h1{font-size:clamp(26px,3vw,38px);letter-spacing:-1.2px;margin:5px 0 0}
+.date{color:var(--muted);margin-top:5px;font-size:13px}
+.topright{display:flex;align-items:center;gap:10px}
+.pill{border:1px solid var(--line);background:#332d31;color:var(--muted);padding:9px 13px;border-radius:999px;font-size:12px}
+.avatar{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#46564c;color:#e5f1e8;font-weight:700}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0 20px}
+nav button{border:1px solid transparent;background:transparent;color:var(--muted);padding:10px 17px;border-radius:12px;font-weight:600}
+nav button.active{background:#40534a;border-color:#668575;color:#f5f4ed}
+main{min-height:60vh}
+.grid{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:14px;align-items:stretch}
+.card{background:linear-gradient(145deg,#382f34,#2d272b);border:1px solid #594c53;border-radius:18px;padding:18px;box-shadow:var(--shadow);min-width:0}
+.card h2,.card h3{margin:0 0 12px;letter-spacing:-.3px}
+.card h2{font-size:17px}.card h3{font-size:14px}
+.card p{margin:7px 0;color:var(--muted)}
+.wide{grid-column:span 2}.full{grid-column:1/-1}
+.muted{color:var(--muted)}.small{font-size:12px}.tiny{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--soft)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.actions{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.btn{border:1px solid #668575;background:#40574c;color:#f6f4ee;border-radius:10px;padding:9px 13px;font-size:12px;font-weight:650}
+.btn.secondary{background:#393237;border-color:var(--line);color:var(--text)}
+.btn.ghost{background:transparent;border-color:var(--line);color:var(--muted)}
+.statgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.stat{background:#262226;border:1px solid #463c42;border-radius:12px;padding:12px}
+.stat b{font-size:22px;display:block;margin-top:3px}
+.stat span{font-size:11px;color:var(--muted)}
+.planlist{display:grid;gap:8px}
+.planitem{display:grid;grid-template-columns:58px 1fr auto;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #51464c}
+.planitem:last-child{border-bottom:0}
+.time{font-size:11px;color:var(--teal);font-variant-numeric:tabular-nums}
+.planname{font-size:13px;font-weight:600}.category{font-size:10px;color:var(--muted);background:#453b41;padding:4px 7px;border-radius:7px}
+.ringwrap{display:flex;align-items:center;justify-content:center;gap:20px;min-height:205px}
+.ring{width:170px;height:170px;position:relative;flex:none}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:9}
+.ring .track{stroke:#51474d}
+.ring .progress{stroke:var(--teal);stroke-linecap:round;stroke-dasharray:440;stroke-dashoffset:440;transition:stroke-dashoffset .35s}
+.ring .progress2{stroke:var(--green);stroke-dasharray:365;stroke-dashoffset:365}
+.ring .progress3{stroke:var(--gold);stroke-dasharray:290;stroke-dashoffset:290}
+.ringcenter{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.ringcenter strong{font-size:30px;line-height:1.1}.ringcenter span{font-size:11px;color:var(--muted)}
+.legend{display:grid;gap:9px;font-size:12px;color:var(--muted)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px}
+.habits{width:100%;border-collapse:collapse;font-size:11px}
+.habits th{color:var(--soft);font-weight:500;padding:7px 4px;text-align:center}
+.habits th:first-child,.habits td:first-child{text-align:left;width:38%}
+.habits td{border-top:1px solid #51464c;padding:9px 4px;text-align:center}
+.habitbox{appearance:none;width:19px;height:19px;border:1px solid #6a5e65;background:#282327;border-radius:6px;vertical-align:middle;cursor:pointer}
+.habitbox:checked{background:var(--teal);border-color:var(--teal)}
+.habitbox:checked:after{content:"✓";display:block;color:#182321;font-weight:900;font-size:13px;line-height:17px}
+.sleepdial{display:flex;align-items:center;gap:14px}
+.sleepface{width:110px;height:110px;border-radius:50%;border:7px solid #4a4146;display:grid;place-content:center;text-align:center;position:relative}
+.sleepface:before{content:"";position:absolute;inset:-7px;border-radius:50%;border:7px solid var(--blue);border-right-color:transparent;border-bottom-color:transparent;transform:rotate(-30deg)}
+.sleepface strong{font-size:22px}.sleepface span{font-size:10px;color:var(--muted)}
+.field{width:100%;background:#211d20;color:var(--text);border:1px solid #5a4e55;border-radius:9px;padding:10px 11px;outline:none}
+.field:focus{border-color:var(--teal)}
+label{display:block;font-size:11px;color:var(--muted);margin:10px 0 5px}
+textarea.field{min-height:85px;resize:vertical}
+.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.moodrow{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.mood{background:#3b3338;border:1px solid #5b4e55;border-radius:10px;padding:8px 10px;color:var(--muted);font-size:12px}
+.mood.selected{border-color:var(--teal);background:#3a5149;color:#f6f4ee}
+.water{height:11px;border-radius:20px;background:#4c4248;overflow:hidden;margin:12px 0 7px}
+.water span{display:block;height:100%;background:linear-gradient(90deg,#568f9d,var(--teal));width:0}
+.waterbig{font-size:26px;font-weight:700}
+.task{display:flex;gap:9px;align-items:center;padding:9px 0;border-bottom:1px solid #51464c}
+.task input{accent-color:var(--teal);width:17px;height:17px}
+.task.done .tasktitle{text-decoration:line-through;color:var(--soft)}
+.tasktitle{flex:1;font-size:13px}
+.goal{padding:12px 0;border-bottom:1px solid #51464c}
+.goal:last-child{border:0}
+.goalbar{height:6px;background:#51464c;border-radius:10px;margin-top:8px;overflow:hidden}
+.goalbar span{display:block;height:100%;background:var(--green)}
+.entry{padding:12px 0;border-bottom:1px solid #51464c}
+.hidden{display:none!important}
+.notice{background:#252a27;border:1px solid #536b5b;color:#c4d5c6;border-radius:12px;padding:12px;font-size:12px}
+footer{margin-top:18px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;color:var(--soft);font-size:11px}
+@media(max-width:950px){.grid{grid-template-columns:1fr 1fr}.wide{grid-column:span 2}}
+@media(max-width:620px){.shell{padding:18px 12px 35px}.grid{grid-template-columns:1fr}.wide,.full{grid-column:auto}.top{align-items:flex-start}.topright .pill{display:none}.statgrid{grid-template-columns:repeat(3,1fr)}.ringwrap{justify-content:flex-start}.ring{width:145px;height:145px}.planitem{grid-template-columns:50px 1fr auto}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header class="top">
+ <div><div class="eyebrow">YOUR PERSONAL LIFE DASHBOARD</div><h1>Good <span id="greeting">day</span>.</h1><div class="date" id="today"></div></div>
+ <div class="topright"><span class="pill">2027 · PERSONAL EDITION</span><div class="avatar">27</div></div>
+</header>
+<nav id="nav">
+ <button class="active" data-page="dashboard">Dashboard</button><button data-page="planner">Planner</button><button data-page="habits">Habits</button><button data-page="goals">Goals & Journal</button>
+</nav>
+<main id="app"></main>
+<footer><span>MY 2027 · Built for steady progress</span><div class="actions"><button class="btn ghost" id="export">Export backup</button><button class="btn ghost" id="importBtn">Restore backup</button><input class="hidden" id="file" type="file" accept=".json,application/json"></div></footer>
+</div>
+<script>
+(()=>{
+const KEY='my-2027-planner-standalone-v1';
+const base={tasks:[],events:[],journal:[],reviews:[],debts:[],savings:[],monthly:[],projects:[],checks:{},done:{},goals:[
+{name:'Get on the Electrical Supervisor eligibility list',area:'Career',done:false},
+{name:'Prepare for the supervisor exam and interview',area:'Career',done:false},
+{name:'Work toward a permanent supervisor position',area:'Career',done:false},
+{name:'Take the family to London and Paris in October 2027',area:'Travel',done:false},
+{name:'Build healthier daily habits',area:'Health',done:false},
+{name:'Make financial progress while saving for Europe',area:'Finance',done:false}],notes:'',settings:{},vision:[],habitLog:{},waterLog:{},moods:{}};
+let d;try{d={...base,...JSON.parse(localStorage.getItem(KEY)||'{}')};d.settings={...base.settings,...(d.settings||{})};d.habitLog=d.habitLog||{};d.waterLog=d.waterLog||{};d.moods=d.moods||{}}catch(e){d=JSON.parse(JSON.stringify(base))}
+const dateKey=(dt=new Date())=>{let x=new Date(dt.getTime()-dt.getTimezoneOffset()*60000);return x.toISOString().slice(0,10)};
+let page='dashboard',selectedMood=d.moods[dateKey()]||'';
+const $=id=>document.getElementById(id),app=$('app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){alert('Storage is full. Please export a backup.')}};
+const val=id=>$(id)?.value?.trim()||'';
+const today=()=>dateKey();
+const startWeek=()=>{let x=new Date();x.setHours(12,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
+const weekDays=()=>Array.from({length:7},(_,i)=>{let x=startWeek();x.setDate(x.getDate()+i);return x});
+const keyHabit=(day,name)=>dateKey(day)+'|'+name;
+const habits=[['Strength training',3],['Reading',3],['Supervisor study',3],['Date night',1],['Family activity',1],['Workshop project',0]];
+const countHabit=name=>weekDays().filter(x=>d.habitLog[keyHabit(x,name)]).length;
+const escDate=x=>x.toLocaleDateString(undefined,{month:'short',day:'numeric'});
+const card=(title,body,cls='')=>`<section class="card ${cls}"><h2>${title}</h2>${body}</section>`;
+const field=(id,label,type='text',placeholder='')=>`<label>${label}</label><input class="field" id="${id}" type="${type}" placeholder="${placeholder}">`;
+const area=(id,label,placeholder='')=>`<label>${label}</label><textarea class="field" id="${id}" placeholder="${placeholder}"></textarea>`;
+const tasksOpen=()=>d.tasks.filter(t=>!t.done);
+const habitDone=()=>habits.reduce((n,[name,target])=>n+(target?Math.min(countHabit(name),target):Math.min(countHabit(name),1)),0);
+const habitTarget=()=>habits.reduce((n,[name,target])=>n+(target||1),0);
+const progress=()=>{let taskTotal=Math.max(1,d.tasks.length),taskDone=d.tasks.filter(t=>t.done).length;return Math.round(((taskDone/ taskTotal)+(habitDone()/habitTarget()))/2*100)};
+function render(){
+ const now=new Date(),hour=now.getHours();$('greeting').textContent=hour<12?'morning':hour<18?'afternoon':'evening';
+ $('today').textContent=now.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+ $('nav').querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
+ let html='';
+ if(page==='dashboard'){
+ const pct=progress(),taskDone=d.tasks.filter(t=>t.done).length,open=tasksOpen();
+ const week=weekDays(),dayNames=['M','T','W','T','F','S','S'];
+ const schedule=d.events.filter(e=>e.date===today()).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
+ const scheduleHtml=schedule.length?schedule.map(e=>`<div class="planitem"><span class="time">${esc(e.time||'ALL DAY')}</span><div><div class="planname">${esc(e.name)}</div><div class="muted small">${esc(e.notes||'Personal')}</div></div><span class="category">${esc(e.category||'Plan')}</span></div>`).join(''):'<p class="muted small">Your day is open. Add an appointment or a priority in Planner.</p>';
+ const habitRows=habits.slice(0,5).map(([name,target])=>`<tr><td>${esc(name)}</td>${week.map(day=>`<td><input class="habitbox" type="checkbox" data-habit="${esc(keyHabit(day,name))}" ${d.habitLog[keyHabit(day,name)]?'checked':''} aria-label="${esc(name)} ${escDate(day)}"></td>`).join('')}<td><span class="muted">${countHabit(name)}${target?'/'+target:''}</span></td></tr>`).join('');
+ const water=Number(d.waterLog[today()]||0),sleep=d.checks[today()]?.sleep||'—';
+ html=`<div class="grid">
+ ${card('Today’s plan',`<div class="row"><span class="tiny">${escDate(now)} · DAILY AGENDA</span><button class="btn ghost" data-go="planner">+ Add</button></div><div class="planlist">${scheduleHtml}</div><div class="row" style="margin-top:12px"><span class="muted small">${open.length} open tasks</span><button class="btn secondary" data-go="planner">View planner →</button></div>`,'wide')}
+ ${card('Daily progress',`<div class="ringwrap"><div class="ring"><svg viewBox="0 0 160 160"><circle class="track" cx="80" cy="80" r="70"/><circle class="progress" cx="80" cy="80" r="70" style="stroke-dashoffset:${440*(1-pct/100)}"/><circle class="track" cx="80" cy="80" r="57"/><circle class="progress2" cx="80" cy="80" r="57" style="stroke-dashoffset:${358*(1-Math.min(1,taskDone/Math.max(1,d.tasks.length)))}"/><circle class="track" cx="80" cy="80" r="44"/><circle class="progress3" cx="80" cy="80" r="44" style="stroke-dashoffset:${276*(1-habitDone()/habitTarget())}"/></svg><div class="ringcenter"><strong>${pct}%</strong><span>complete</span></div></div><div class="legend"><div><i class="dot" style="background:var(--teal)"></i>Overall</div><div><i class="dot" style="background:var(--green)"></i>Tasks · ${taskDone}/${d.tasks.length}</div><div><i class="dot" style="background:var(--gold)"></i>Habits · ${habitDone()}/${habitTarget()}</div></div></div>`)}
+ ${card('Habit tracker',`<div class="row"><span class="tiny">THIS WEEK</span><button class="btn ghost" data-go="habits">Full tracker →</button></div><div style="overflow-x:auto"><table class="habits"><thead><tr><th>Habit</th>${dayNames.map(x=>`<th>${x}</th>`).join('')}<th>Done</th></tr></thead><tbody>${habitRows}</tbody></table></div>`,'wide')}
+ ${card('Sleep',`<div class="sleepdial"><div class="sleepface"><strong>${esc(sleep)}${sleep==='—'?'':'h'}</strong><span>last night</span></div><div><div class="tiny">SLEEP GOAL</div><b>8 hours</b><p class="small">Log sleep in your daily check-in.</p><button class="btn secondary" data-go="habits">Log wellness</button></div></div>`)}
+ ${card('Daily check-in',`<div class="tiny">HOW ARE YOU FEELING?</div><div class="moodrow">${['Rough','Low','Okay','Good','Great'].map(m=>`<button class="mood ${selectedMood===m?'selected':''}" data-mood="${m}">${m}</button>`).join('')}</div><p class="small">Choose a mood to save today's check-in.</p>`)}
+ ${card('Hydration',`<div class="row"><div><div class="tiny">WATER TODAY</div><div class="waterbig">${water.toFixed(2)} L</div></div><span class="category">Goal 2.0 L</span></div><div class="water"><span style="width:${Math.min(100,water/2*100)}%"></span></div><div class="actions"><button class="btn secondary" data-water="-0.25">− 250 ml</button><button class="btn" data-water="0.25">+ 250 ml</button></div>`)}
+ ${card('Focus for today',`${listTasks(open.slice(0,4))}<button class="btn ghost" data-go="planner">Manage tasks →</button>`)}
+ </div>`;
+ }
+ if(page==='planner'){
+ const events=[...d.events].sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.time||'').localeCompare(b.time||''));
+ html=`<div class="grid">${card('Add to your plan',`${field('eventName','What is happening?','text','Appointment, family time, study...')}<div class="formgrid">${field('eventDate','Date','date')}${field('eventTime','Time','time')}</div>${field('eventCategory','Category','text','Work, family, personal...')}${area('eventNotes','Notes','Optional details')}<button class="btn" id="addEvent">Add to schedule</button>`)}
+ ${card('Add a task',`${field('taskTitle','Task','text','What needs to get done?')}<div class="formgrid">${field('taskDue','Due date','date')}${field('taskCategory','Area','text','Work, family, personal...')}</div><button class="btn" id="addTask">Add task</button>`)}
+ ${card('Your tasks',`${listTasks(d.tasks)} `,'wide')}
+ ${card('Upcoming schedule',events.length?events.map((e,i)=>`<div class="entry"><div class="row"><b>${esc(e.name)}</b><button class="btn ghost" data-delete-event="${i}">Remove</button></div><div class="muted small">${esc(e.date)} · ${esc(e.time||'All day')} · ${esc(e.category||'Personal')}</div>${e.notes?`<p class="small">${esc(e.notes)}</p>`:''}</div>`).join(''):'<p class="muted">No events added yet.</p>','wide')}</div>`;
+ }
+ if(page==='habits'){
+ const week=weekDays();
+ html=`<div class="grid">${card('Weekly habit tracker',`<p class="small">Your realistic weekly targets. Tap a square when you complete a habit.</p><div style="overflow-x:auto"><table class="habits"><thead><tr><th>Habit</th>${week.map(x=>`<th>${x.toLocaleDateString(undefined,{weekday:'short'})}<br>${x.getDate()}</th>`).join('')}<th>Target</th></tr></thead><tbody>${habits.map(([name,target])=>`<tr><td><b>${esc(name)}</b></td>${week.map(day=>`<td><input class="habitbox" type="checkbox" data-habit="${esc(keyHabit(day,name))}" ${d.habitLog[keyHabit(day,name)]?'checked':''}></td>`).join('')}<td>${countHabit(name)}/${target||'flex'}</td></tr>`).join('')}</tbody></table></div>`,'full')}
+ ${card('Wellness check-in',`${field('sleepInput','Sleep last night (hours)','number','e.g. 7.5')}${field('energyInput','Energy (1–10)','number','1 to 10')}${field('waterInput','Water today (litres)','number','e.g. 1.5')}${field('wellnessNotes','Notes','text','Optional') }<button class="btn" id="saveWellness">Save today’s check-in</button>`)}
+ ${card('Weekly rhythm',`<div class="goal"><b>Strength training</b><p class="small">3 sessions each week</p></div><div class="goal"><b>Reading</b><p class="small">3 sessions each week</p></div><div class="goal"><b>Supervisor study</b><p class="small">3 sessions each week</p></div><div class="goal"><b>Date night</b><p class="small">Once each week</p></div><div class="goal"><b>Family activity</b><p class="small">Once each week</p></div><div class="goal"><b>Workshop projects</b><p class="small">As time allows</p></div>`)}
+ ${card('Hydration tracker',`<div class="waterbig">${Number(d.waterLog[today()]||0).toFixed(2)} L</div><p class="small">Daily goal: 2 litres</p><div class="water"><span style="width:${Math.min(100,Number(d.waterLog[today()]||0)/2*100)}%"></span></div><div class="actions"><button class="btn secondary" data-water="-0.25">− 250 ml</button><button class="btn" data-water="0.25">+ 250 ml</button></div>`)}
+ </div>`;
+ }
+ if(page==='goals'){
+ html=`<div class="grid">${card('2027 priorities',d.goals.map((g,i)=>`<div class="goal"><div class="row"><b>${esc(g.name)}</b><input class="habitbox" type="checkbox" data-goal="${i}" ${g.done?'checked':''}></div><div class="tiny">${esc(g.area||'Personal')}</div><div class="goalbar"><span style="width:${g.done?100:0}%"></span></div></div>`).join(''))}
+ ${card('Journal entry',`${field('journalDate','Date','date')} ${field('journalMood','Mood','text','How are you feeling?')}${area('journalText','What is on your mind?','Wins, lessons, gratitude, anything...')}<button class="btn" id="addJournal">Save journal entry</button>`)}
+ ${card('Financial and travel goals',`<div class="goal"><b>London → Paris · October 2027</b><p class="small">Track your family trip savings and planning milestones.</p></div><div class="goal"><b>Financial progress</b><p class="small">Keep debt, savings and monthly progress visible.</p></div><div class="goal"><b>Career growth</b><p class="small">Prepare for the Caltrans Electrical Supervisor opportunity.</p></div>`)}
+ ${card('Journal history',d.journal.length?[...d.journal].reverse().map(j=>`<div class="entry"><div class="row"><b>${esc(j.date)}</b><span class="category">${esc(j.mood||'Reflection')}</span></div><p style="white-space:pre-wrap">${esc(j.text)}</p></div>`).join(''):'<p class="muted">Your saved reflections will appear here.</p>','wide')}
+ ${card('Notes for the year',`${area('yearNotes','Keep a note','Ideas, reminders and things to revisit',d.notes||'')}<button class="btn" id="saveNotes">Save note</button>`)}</div>`;
+ }
+ app.innerHTML=html;
+}
+function listTasks(arr){return arr.length?arr.map((t,i)=>`<div class="task ${t.done?'done':''}"><input type="checkbox" data-task="${d.tasks.indexOf(t)}" ${t.done?'checked':''}><span class="tasktitle">${esc(t.title)} <span class="muted small">${esc(t.due||'')}</span></span><span class="category">${esc(t.category||'Task')}</span></div>`).join(''):'<p class="muted small">No tasks yet. Add a task when something needs your attention.</p>'}
+$('nav').addEventListener('click',e=>{let b=e.target.closest('[data-page]');if(b){page=b.dataset.page;render()}});
+app.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;const id=b.id;
+ if(b.dataset.go){page=b.dataset.go;render();return}
+ if(b.dataset.mood){selectedMood=b.dataset.mood;d.moods[today()]=selectedMood;save();render();return}
+ if(b.dataset.water){d.waterLog[today()]=Math.max(0,Number(d.waterLog[today()]||0)+Number(b.dataset.water));save();render();return}
+ if(id==='addTask'&&val('taskTitle')){d.tasks.push({title:val('taskTitle'),due:val('taskDue'),category:val('taskCategory'),done:false});save();render();return}
+ if(id==='addEvent'&&val('eventName')){d.events.push({name:val('eventName'),date:val('eventDate')||today(),time:val('eventTime'),category:val('eventCategory'),notes:val('eventNotes')});save();render();return}
+ if(id==='saveWellness'){let r=d.checks[today()]||{};if(val('sleepInput'))r.sleep=val('sleepInput');if(val('energyInput'))r.energy=val('energyInput');if(val('wellnessNotes'))r.notes=val('wellnessNotes');d.checks[today()]=r;if(val('waterInput'))d.waterLog[today()]=Number(val('waterInput'));save();render();return}
+ if(id==='addJournal'&&val('journalText')){d.journal.push({date:val('journalDate')||today(),mood:val('journalMood')||selectedMood,text:val('journalText')});save();render();return}
+ if(id==='saveNotes'){d.notes=val('yearNotes');save();alert('Note saved.');return}
+ if(b.dataset.deleteEvent!==undefined){d.events.splice(Number(b.dataset.deleteEvent),1);save();render();return}
+});
+app.addEventListener('change',e=>{
+ let t=e.target;
+ if(t.dataset.habit){d.habitLog[t.dataset.habit]=t.checked;save();render();return}
+ if(t.dataset.task!==undefined){d.tasks[Number(t.dataset.task)].done=t.checked;save();render();return}
+ if(t.dataset.goal!==undefined){d.goals[Number(t.dataset.goal)].done=t.checked;save();render();return}
+});
+$('export').addEventListener('click',()=>{let blob=new Blob([JSON.stringify(d,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='my-2027-planner-backup.json';a.click();URL.revokeObjectURL(url)});
+$('importBtn').addEventListener('click',()=>$('file').click());
+$('file').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)return;try{let x=JSON.parse(await f.text());if(!x||typeof x!=='object')throw Error();if(confirm('Restore this backup? It will replace the planner data in this browser.')){d={...base,...x};save();render();alert('Backup restored.')}}catch(err){alert('That file is not a valid planner backup.')}e.target.value=''});
+render();
+})();
+</script>
+</body>
+</html>
