@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#15191f">
+<title>My 2027 Planner</title>
+<style>
+:root{color-scheme:dark;--bg:#11151b;--panel:#1b222b;--panel2:#232c37;--line:#34404d;--text:#f4f6f8;--muted:#aab5c1;--accent:#8db7ff;--green:#77d6ae}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{padding:22px 18px 14px;max-width:1100px;margin:auto}h1{font-size:29px;letter-spacing:-1px;margin:0}h2{font-size:20px;margin:0 0 12px}h3{font-size:15px;margin:0 0 10px}.muted{color:var(--muted);font-size:12px}
+nav{display:flex;gap:7px;overflow:auto;padding:0 18px 14px;max-width:1100px;margin:auto;scrollbar-width:none}nav button{white-space:nowrap;background:var(--panel);color:var(--muted);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:12px}nav button.active{background:#30445f;color:white;border-color:var(--accent)}
+main{max-width:1100px;margin:auto;padding:0 18px 30px}.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:15px;margin-bottom:12px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.stat{background:var(--panel2);border-radius:11px;padding:12px}.stat b{display:block;font-size:23px;margin-top:5px}.row{display:flex;justify-content:space-between;align-items:center;gap:10px}.field{width:100%;background:#111820;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:11px;font:inherit;font-size:14px}label{display:block;color:var(--muted);font-size:12px;margin:10px 0 5px}textarea{resize:vertical;min-height:76px}.btn{border:0;border-radius:10px;background:var(--accent);color:#101722;font-weight:700;padding:11px 14px;margin-top:10px}.secondary{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:9px 11px;font-size:12px}.item{padding:10px 0;border-bottom:1px solid var(--line);font-size:13px}.check{display:flex;gap:9px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}input[type=checkbox]{width:18px;height:18px;accent-color:var(--green)}.tag{font-size:10px;color:#dce9ff;background:#30445f;padding:4px 8px;border-radius:20px}.meter{height:7px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:8px}.meter span{display:block;height:100%;background:var(--green)}.hidden{display:none!important}.two{display:grid;grid-template-columns:1.2fr 1fr;gap:12px}.footer{max-width:1100px;margin:0 auto;padding:0 18px 30px}.notice{border:1px solid #596b80;background:#202c3a;padding:12px;border-radius:12px;font-size:12px;color:var(--muted)}
+@media(max-width:650px){.two{grid-template-columns:1fr}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header>
+ <div class="muted" style="letter-spacing:2px">YOUR PERSONAL COMMAND CENTER</div>
+ <div class="row"><h1>MY 2027 <span style="color:var(--accent)">✦</span></h1><span class="tag">2027 EDITION</span></div>
+ <div class="muted" id="today"></div>
+</header>
+<nav id="nav"></nav>
+<main id="app"></main>
+<div class="footer">
+ <section class="card">
+  <h3>Planner backup & restore</h3>
+  <p class="muted">Your entries are saved in this browser on this device. Export a backup regularly to move your planner to another device.</p>
+  <button class="secondary" id="export">↓ Export backup</button>
+  <button class="secondary" id="importBtn">↑ Restore backup</button>
+  <input class="hidden" id="file" type="file" accept=".json,application/json">
+  <p class="muted" id="status">Saved in this browser</p>
+ </section>
+ <p class="muted">Tip: In Safari, use Share → Add to Home Screen to keep this planner on your iPhone.</p>
+</div>
+<script>
+(()=>{
+const KEY='my-2027-planner-standalone-v1';
+const base={tasks:[],events:[],journal:[],reviews:[],debts:[],savings:[],monthly:[],projects:[],checks:{},done:{},goals:[
+{name:'Get on the Electrical Supervisor eligibility list',area:'Career',done:false},
+{name:'Prepare for the supervisor exam and interview',area:'Career',done:false},
+{name:'Work toward a permanent supervisor position',area:'Career',done:false},
+{name:'Take the family to London and Paris in October 2027',area:'Travel',done:false},
+{name:'Build healthier daily habits',area:'Health',done:false},
+{name:'Make financial progress while saving for Europe',area:'Finance',done:false}],notes:'',settings:{},vision:[]};
+let d;try{d={...base,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){d=structuredClone(base)}
+let page='home';const $=id=>document.getElementById(id),app=$('app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>new Date().toISOString().slice(0,10);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(d));$('status').textContent='Saved in this browser ✓'}catch(e){$('status').textContent='Storage issue — export a backup'}};
+const val=id=>$(id)?.value?.trim()||'';
+const field=(id,label,type='text',ph='',v='')=>`<label>${label}</label><input class="field" id="${id}" type="${type}" placeholder="${ph}" value="${esc(v)}">`;
+const area=(id,label,ph='',v='')=>`<label>${label}</label><textarea class="field" id="${id}" placeholder="${ph}">${esc(v)}</textarea>`;
+const card=(title,body)=>`<section class="card"><h3>${title}</h3>${body}</section>`;
+const stat=(title,value,sub)=>`<div class="stat"><span class="muted">${title}</span><b>${value}</b><span class="muted">${sub||''}</span></div>`;
+const check=(name,group)=>{let k=group+'|'+name;return `<label class="check"><input type="checkbox" data-check="${esc(k)}" ${d.done[k]?'checked':''}><span>${esc(name)}</span></label>`};
+const list=(arr,fn)=>arr.length?arr.map(fn).join(''):'<p class="muted">Nothing recorded yet. Add it whenever you are ready.</p>';
+const tabs=[['home','Overview'],['health','Health'],['career','Career'],['finance','Finances'],['family','Family'],['growth','Growth'],['calendar','Calendar & tasks'],['journal','Journal'],['reviews','Reviews'],['vision','Vision board']];
+function render(){
+ $('today').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+ $('nav').innerHTML=tabs.map(([k,n])=>`<button data-page="${k}" class="${page===k?'active':''}">${n}</button>`).join('');
+ let html='';
+ if(page==='home'){
+ const complete=d.goals.filter(g=>g.done).length;
+ html=`<section class="card"><div class="muted">WELCOME TO YOUR YEAR</div><h2 style="margin-top:5px">Make 2027 count.</h2><p class="muted">Small consistent steps. Career growth, better health, financial progress and more time with family.</p></section>
+ <div class="grid">${stat('GOALS COMPLETED',complete+'/'+d.goals.length,'Milestones achieved')}${stat('TASKS COMPLETED',d.tasks.filter(t=>t.done).length,'Tasks checked off')}${stat('JOURNAL ENTRIES',d.journal.length,'Reflections saved')}${stat('MONTHLY REVIEWS',d.reviews.length,'Months reviewed')}</div>
+ <div class="two" style="margin-top:12px"><div>${card('Today’s check-ins',`<div class="row"><div><b>Morning · 4:30 AM</b><div class="muted">Sleep, weight, energy and intentions</div></div><button class="secondary" data-go="health">Open →</button></div><div class="row" style="margin-top:14px"><div><b>Evening · 9:00 PM</b><div class="muted">Meals, hydration, movement and reflection</div></div><button class="secondary" data-go="health">Open →</button></div>`)}
+ ${card('Weekly rhythm',[['Strength training','3 days'],['Reading','3 days'],['Supervisor study','3 days'],['Date night','Once a week'],['Family activity','Once a week'],['Workshop','As time allows'],['Relaxation','Daily']].map(x=>`<div class="item row"><span>${x[0]}</span><span class="tag">${x[1]}</span></div>`).join(''))}</div>
+ <div>${card('Career destination','<b>Electrical Supervisor</b><p class="muted">First: eligibility list. Next: prepare for promotion.</p><button class="secondary" data-go="career">Career roadmap →</button>')}
+ ${card('Europe 2027','<b style="font-size:21px">London → Paris</b><p class="muted">October 2027 · Budget and funding to be decided.</p><button class="secondary" data-go="finance">Plan travel savings →</button>')}
+ ${card('Open tasks',list(d.tasks.filter(t=>!t.done).slice(0,5),t=>`<div class="item"><b>${esc(t.title)}</b><div class="muted">${esc(t.due||'No due date')}</div></div>`))}</div></div>`;
+ }
+ if(page==='health'){
+ let r=d.checks[today()]||{};
+ html=`<section class="card"><h2>Health & wellness</h2><p class="muted">Daily logs and trends. Enter only the readings you have.</p><div class="grid">${stat('MORNING','4:30 AM','Daily check-in')}${stat('EVENING','9:00 PM','Daily check-in')}</div></section>
+ ${card('Morning check-in',`<div class="grid">${field('sleep','Sleep duration (hours)','number','e.g. 7.5',r.sleep||'')}${field('quality','Sleep quality (1–10)','number','1–10',r.quality||'')}${field('rhr','Resting heart rate (bpm)','number','e.g. 62',r.rhr||'')}${field('weight','Morning weight','number','',r.weight||'')}</div>${check('Morning routine completed','health') }<button class="btn" id="saveMorning">Save morning check-in</button>`)}
+ ${card('Evening check-in',`<div class="grid">${field('water','Water (glasses)','number','e.g. 8',r.water||'')}${field('sugar','Blood sugar reading','number','Optional',r.sugar||'')}${field('stress','Stress (1–10)','number','1–10',r.stress||'')}${field('energy','Energy (1–10)','number','1–10',r.energy||'')}</div>${field('exercise','Exercise / strength training','text','Activity',r.exercise||'')}${field('nutrition','Nutrition and meals','text','Meal notes',r.nutrition||'')}${field('vitamins','Vitamins and supplements','text','What did you take?',r.vitamins||'')}${check('Evening routine completed','health')}<button class="btn" id="saveEvening">Save evening check-in</button>`)}
+ ${card('Health history',list(Object.entries(d.checks).sort((a,b)=>b[0].localeCompare(a[0])),([day,x])=>`<div class="item"><b>${esc(day)}</b><div class="muted">Sleep ${esc(x.sleep||'—')} h · RHR ${esc(x.rhr||'—')} · Water ${esc(x.water||'—')} glasses · Energy ${esc(x.energy||'—')}/10</div></div>`))}`;
+ }
+ if(page==='career'){
+ html=`<section class="card"><div class="muted">YOUR CAREER ROADMAP</div><h2>Electrical Supervisor</h2><p class="muted">Caltrans · District 11 · Eligibility first, eventual promotion.</p></section>
+ ${card('Milestones',list(d.goals.filter(g=>g.area==='Career'),g=>`<label class="check"><input type="checkbox" data-goal="${d.goals.indexOf(g)}" ${g.done?'checked':''}>${esc(g.name)}</label>`))}
+ ${card('Study plan',`<p class="muted">Weekly target: 3 study sessions. Focus on supervisor exam preparation, traffic signal systems and controllers, electrical safety, Caltrans procedures, crew leadership, personnel scenarios and interview practice.</p>${check('Completed a supervisor study session','career')}${check('Reviewed a technical topic','career')}${check('Practiced an interview or leadership scenario','career')}${area('careerNotes','Study notes','Topics, questions and accomplishments',d.settings.careerNotes||'')}<button class="btn" id="saveCareer">Save study notes</button>`)}
+ ${card('Career accomplishments',`${field('achievement','Record an accomplishment','text','Project, leadership moment or technical challenge')}<button class="btn" id="addAchievement">Add accomplishment</button>${list(d.projects.filter(x=>x.type==='career'),x=>`<div class="item">${esc(x.title)}</div>`)}`)}`;
+ }
+ if(page==='finance'){
+ html=`<section class="card"><h2>Financial command center</h2><p class="muted">Enter balances whenever you're ready. Manual tracking only; no bank connection.</p><div class="grid">${stat('DEBT ACCOUNTS',d.debts.length,'Accounts entered')}${stat('SAVINGS GOALS',d.savings.length,'Including Europe')}</div></section>
+ ${card('Debt tracker',`${field('debtName','Account name','text','Credit card, personal loan, FTB...')}${field('debtBalance','Current balance ($)','number','Balance') }<button class="btn" id="addDebt">Add debt account</button>${list(d.debts,(x,i)=>`<div class="item row"><span>${esc(x.name)}</span><b>$${Number(x.balance).toLocaleString()}</b><button class="secondary" data-delete-debt="${i}">Remove</button></div>`)}`)}
+ ${card('Monthly income & expenses',`${field('income','Monthly income ($)','number')}${field('overtime','Overtime income ($)','number')}${field('expenses','Monthly expenses ($)','number')}${field('month','Month','month')}<button class="btn" id="saveMoney">Save monthly snapshot</button>${list(d.monthly,x=>`<div class="item"><b>${esc(x.month)}</b><div class="muted">Income $${esc(x.income)} · Overtime $${esc(x.overtime)} · Expenses $${esc(x.expenses)}</div></div>`)}`)}
+ ${card('Savings goals',`${field('savingName','Savings goal','text','Emergency fund, Europe...')}${field('savingTarget','Target amount ($)','number')}${field('savingCurrent','Current saved ($)','number')}<button class="btn" id="addSaving">Add savings goal</button>${list(d.savings,(x,i)=>`<div class="item"><b>${esc(x.name)}</b><div class="muted">$${Number(x.current||0).toLocaleString()} / $${Number(x.target||0).toLocaleString()}</div><div class="meter"><span style="width:${Math.min(100,100*Number(x.current||0)/Math.max(1,Number(x.target||0)))}%"></span></div><label>Update saved amount</label><input class="field" type="number" data-saving="${i}" value="${esc(x.current||0)}"></div>`)}`)}`;
+ }
+ if(page==='family'){
+ html=`<section class="card"><h2>Family, relationships & experiences</h2><p class="muted">Make room for the people and experiences that matter.</p></section>
+ ${card('Weekly intentions',`${check('Family activity','family')}${check('Date night with wife','family')}${check('One-on-one time with daughter','family')}${check('Family dinner','family')}${check('Personal relaxation','family')}`)}
+ ${card('Events & memories',`${field('eventName','Event or activity','text','Family day out')}${field('eventDate','Date','date')}${field('eventNotes','Notes','text','Optional details')}<button class="btn" id="addEvent">Add event</button>${list(d.events,x=>`<div class="item"><b>${esc(x.name)}</b><div class="muted">${esc(x.date)} · ${esc(x.notes)}</div></div>`)}`)}
+ ${card('Workshop projects',`${field('projectName','Project name','text','Control panel project')}${field('projectDue','Target date','date')}${area('projectNotes','Project notes','Materials, steps, progress...')}<button class="btn" id="addProject">Add workshop project</button>${list(d.projects.filter(x=>x.type==='workshop'),x=>`<div class="item"><b>${esc(x.title)}</b><div class="muted">${esc(x.due||'Flexible')} · ${esc(x.notes||'')}</div></div>`)}`)}`;
+ }
+ if(page==='growth'){
+ html=`<section class="card"><h2>Personal development</h2><p class="muted">Build the person you want to become, one repeatable habit at a time.</p></section>
+ ${card('Weekly habits',`${check('Read for a while','growth')}${check('Personal learning session','growth')}${check('Supervisor study session','growth')}${check('Reflection and gratitude','growth')}${check('Practice a hobby','growth')}${check('Organize the week','growth')}`)}
+ ${card('Reading tracker',`${field('bookName','Book title','text','What are you reading?')}${field('bookProgress','Pages or progress','text','e.g. Chapter 4')}<button class="btn" id="saveBook">Save reading progress</button><p class="muted">${esc(d.settings.book||'No book added yet.')}</p>`)}
+ ${card('Personal growth notes',`${area('growthNotes','What are you learning?','Lessons, ideas and reflections',d.notes)}<button class="btn" id="saveGrowth">Save notes</button>`)}`;
+ }
+ if(page==='calendar'){
+ html=`<section class="card"><h2>Calendar & task manager</h2><p class="muted">Caltrans baseline: weekdays, 6:00 AM–3:30 PM, every other Friday off. Leave by 5:15–5:20 AM; wake at 4:20 AM; bedtime target 10 PM. Workshop time is flexible.</p><div class="grid">${stat('WAKE-UP','4:20 AM','Leave by 5:15–5:20')}${stat('BEDTIME','10:00 PM','Evening check-in 9 PM')}</div></section>
+ ${card('Tasks',`${field('taskTitle','Task','text','What needs to get done?')}${field('taskDue','Due date','date')}${field('taskCategory','Category','text','Work, family, workshop...')}<button class="btn" id="addTask">Add task</button>${list(d.tasks,(t,i)=>`<div class="check"><input type="checkbox" data-task="${i}" ${t.done?'checked':''}><div style="flex:1"><b>${esc(t.title)}</b><div class="muted">${esc(t.due||'No due date')} · ${esc(t.category)}</div></div><button class="secondary" data-delete-task="${i}">×</button></div>`)}`)}
+ ${card('Calendar events',`${field('calTitle','Event','text','Name your event')}${field('calDate','Date','date')}${field('calTime','Time','time')}<button class="btn" id="addCal">Add event</button>${list(d.events,x=>`<div class="item"><b>${esc(x.name)}</b><div class="muted">${esc(x.date)} ${esc(x.time||'')}</div></div>`)}`)}
+ ${card('RDO schedule',`<p class="muted">Set a confirmed Friday off as the anchor. The app will calculate alternating Fridays after that date.</p>${field('rdoDate','Confirmed RDO Friday','date','',d.settings.rdo||'')}<button class="btn" id="saveRdo">Save RDO anchor</button>${d.settings.rdo?`<p class="muted">Next alternating RDO dates:</p>${Array.from({length:8},(_,i)=>{let x=new Date(d.settings.rdo+'T12:00:00');x.setDate(x.getDate()+14*i);return `<div class="item">${x.toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric',year:'numeric'})}</div>`}).join('')}`:''}`)}`;
+ }
+ if(page==='journal'){
+ html=`<section class="card"><h2>Personal journal</h2><p class="muted">A space for thoughts, gratitude and lessons learned.</p></section>
+ ${card('New journal entry',`${field('journalDate','Date','date','',today())}${field('journalMood','How are you feeling?','text','Optional mood')}${area('journalText','What is on your mind?','Write freely...')}<button class="btn" id="addJournal">Save journal entry</button>`)}
+ ${card('Past entries',list([...d.journal].reverse(),j=>`<div class="item"><div class="row"><b>${esc(j.date)}</b><span class="tag">${esc(j.mood||'Reflection')}</span></div><p style="white-space:pre-wrap">${esc(j.text)}</p></div>`))}`;
+ }
+ if(page==='reviews'){
+ html=`<section class="card"><h2>Monthly reviews</h2><p class="muted">Reflect, celebrate progress and adjust your plan.</p></section>
+ ${card('Monthly review',`${field('reviewMonth','Month','month')}${area('wins','What went well?','Wins and progress...')}${area('improve','What could improve?','Challenges and lessons...')}${area('next','Priorities for next month','What matters next?')}<button class="btn" id="addReview">Save monthly review</button>`)}
+ ${card('Past reviews',list([...d.reviews].reverse(),x=>`<div class="item"><b>${esc(x.month)}</b><p class="muted">Wins: ${esc(x.wins)}<br>Improve: ${esc(x.improve)}<br>Next: ${esc(x.next)}</p></div>`))}
+ ${card('Annual recap',`<div class="grid">${stat('Journal entries',d.journal.length,'Captured')}${stat('Reviews',d.reviews.length,'Completed')}${stat('Goals',d.goals.filter(g=>g.done).length,'Completed')}${stat('Tasks',d.tasks.filter(t=>t.done).length,'Completed')}</div><p class="muted">Your year-end recap will become more meaningful as you record your progress.</p>`)}`;
+ }
+ if(page==='vision'){
+ html=`<section class="card"><h2>2027 vision board</h2><p class="muted">Keep the big picture visible. Add goals, inspiration and reasons why they matter.</p></section>
+ ${card('Your vision',`<div class="grid">${[['Health','Feel healthier, stronger and more energized.'],['Career','Earn a place on the Electrical Supervisor eligibility list and work toward promotion.'],['Family','Make memories and protect quality time.'],['Travel','Take the family to London and Paris in October 2027.'],['Money','Make steady progress toward financial stability.'],['Growth','Become more disciplined, curious and intentional.']].map(([a,b])=>`<div class="stat"><b style="font-size:14px">${a}</b><p class="muted">${b}</p></div>`).join('')}</div>`)}
+ ${card('Add your own inspiration',`${field('visionTitle','Goal or inspiration','text','What are you working toward?')}${area('visionDetail','Why it matters','A few words...')}<button class="btn" id="addVision">Add to vision board</button>${list(d.vision,x=>`<div class="item"><b>${esc(x.title)}</b><p class="muted">${esc(x.detail)}</p></div>`)}`)}`;
+ }
+ app.innerHTML=html;
+}
+$('nav').addEventListener('click',e=>{let b=e.target.closest('[data-page]');if(b){page=b.dataset.page;render()}});
+app.addEventListener('click',e=>{
+ let go=e.target.closest('[data-go]');if(go){page=go.dataset.go;render();return}
+ let id=e.target.id;
+ const add=(arr,x)=>{arr.push(x);save();render()};
+ if(id==='saveMorning'||id==='saveEvening'){let r=d.checks[today()]||{};let ids=id==='saveMorning'?['sleep','quality','rhr','weight']:['water','sugar','stress','energy','exercise','nutrition','vitamins'];ids.forEach(k=>{let v=val(k);if(v)r[k]=v});d.checks[today()]=r;save();alert('Check-in saved.');return}
+ if(id==='saveCareer'){d.settings.careerNotes=val('careerNotes');save();alert('Study notes saved.');return}
+ if(id==='addAchievement'&&val('achievement'))return add(d.projects,{type:'career',title:val('achievement')});
+ if(id==='addDebt'&&val('debtName')&&val('debtBalance'))return add(d.debts,{name:val('debtName'),balance:Number(val('debtBalance'))});
+ if(id==='saveMoney')return add(d.monthly,{month:val('month'),income:val('income'),overtime:val('overtime'),expenses:val('expenses')});
+ if(id==='addSaving'&&val('savingName'))return add(d.savings,{name:val('savingName'),target:val('savingTarget'),current:val('savingCurrent')});
+ if(id==='addEvent'&&val('eventName'))return add(d.events,{name:val('eventName'),date:val('eventDate'),notes:val('eventNotes')});
+ if(id==='addProject'&&val('projectName'))return add(d.projects,{type:'workshop',title:val('projectName'),due:val('projectDue'),notes:val('projectNotes')});
+ if(id==='addTask'&&val('taskTitle'))return add(d.tasks,{title:val('taskTitle'),due:val('taskDue'),category:val('taskCategory'),done:false});
+ if(id==='addCal'&&val('calTitle'))return add(d.events,{name:val('calTitle'),date:val('calDate'),time:val('calTime')});
+ if(id==='saveRdo'){d.settings.rdo=val('rdoDate');save();render();return}
+ if(id==='addJournal'&&val('journalText'))return add(d.journal,{date:val('journalDate'),mood:val('journalMood'),text:val('journalText')});
+ if(id==='addReview'&&val('reviewMonth'))return add(d.reviews,{month:val('reviewMonth'),wins:val('wins'),improve:val('improve'),next:val('next')});
+ if(id==='saveGrowth'){d.notes=val('growthNotes');save();alert('Notes saved.');return}
+ if(id==='saveBook'){d.settings.book=val('bookName')+' · '+val('bookProgress');save();render();return}
+ if(id==='addVision'&&val('visionTitle'))return add(d.vision,{title:val('visionTitle'),detail:val('visionDetail')});
+ let x=e.target.closest('[data-delete-debt]');if(x){d.debts.splice(+x.dataset.deleteDebt,1);save();render();return}
+ x=e.target.closest('[data-delete-task]');if(x){d.tasks.splice(+x.dataset.deleteTask,1);save();render();return}
+});
+app.addEventListener('change',e=>{let t=e.target;if(t.dataset.check){d.done[t.dataset.check]=t.checked;save()}if(t.dataset.goal!==undefined){d.goals[+t.dataset.goal].done=t.checked;save();render()}if(t.dataset.task!==undefined){d.tasks[+t.dataset.task].done=t.checked;save();render()}if(t.dataset.saving!==undefined){d.savings[+t.dataset.saving].current=t.value;save()}});
+$('export').addEventListener('click',()=>{let blob=new Blob([JSON.stringify(d,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='my-2027-planner-backup.json';a.click();URL.revokeObjectURL(url)});
+$('importBtn').addEventListener('click',()=>$('file').click());
+$('file').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)return;try{let x=JSON.parse(await f.text());if(!x||!Array.isArray(x.goals))throw Error();if(confirm('Restore this backup? It will replace the planner data in this browser.')){d={...base,...x};save();render();alert('Backup restored.')}}catch(err){alert('That file is not a valid planner backup.')}e.target.value=''});
+render();save();
+})();
+</script>
+</body>
+</html>
