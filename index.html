@@ -213,5 +213,121 @@ $('file').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)retu
 render();
 })();
 </script>
-</body>
+<style>
+#plannerAI{position:fixed;right:18px;bottom:18px;z-index:9999;font-family:inherit}
+#plannerAI button{cursor:pointer}
+#aiOpen{background:#40574c;color:#fff;border:1px solid #668575;border-radius:30px;padding:13px 18px;font-weight:700;box-shadow:0 5px 20px #0008}
+#aiBox{display:none;width:min(370px,calc(100vw - 28px));height:480px;max-height:75vh;background:#302a2e;color:#f4f0eb;border:1px solid #668575;border-radius:16px;box-shadow:0 12px 40px #0009;overflow:hidden;flex-direction:column}
+#aiBox.open{display:flex}
+#aiHeader{padding:14px;background:#40534a;display:flex;justify-content:space-between;align-items:center}
+#aiHeader button{background:transparent;color:white;border:0;font-size:20px}
+#aiLog{padding:12px;overflow:auto;flex:1}
+.aiMsg{padding:10px 12px;margin:8px 0;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
+.aiUser{background:#40574c;margin-left:30px}
+.aiBot{background:#453b41;margin-right:25px}
+#aiForm{display:flex;gap:7px;padding:10px;border-top:1px solid #51464c}
+#aiInput{min-width:0;flex:1;background:#211d20;color:#fff;border:1px solid #5a4e55;border-radius:9px;padding:10px}
+#aiSend{background:#40574c;color:white;border:0;border-radius:9px;padding:9px 13px}
+#aiStatus{font-size:11px;color:#b8adaf;padding:0 12px 8px}
+</style>
+
+<div id="plannerAI">
+  <section id="aiBox">
+    <header id="aiHeader">
+      <strong>My Planner Assistant</strong>
+      <button type="button" id="aiClose" aria-label="Close">×</button>
+    </header>
+    <div id="aiLog"></div>
+    <div id="aiStatus">Your planner assistant is ready.</div>
+    <form id="aiForm">
+      <input id="aiInput" placeholder="Ask your assistant..." autocomplete="off">
+      <button id="aiSend" type="submit">Send</button>
+    </form>
+  </section>
+  <button id="aiOpen" type="button">✦ Ask my planner</button>
+</div>
+
+<script>
+(()=>{
+ const box=document.getElementById('aiBox');
+ const log=document.getElementById('aiLog');
+ const input=document.getElementById('aiInput');
+ const status=document.getElementById('aiStatus');
+ const open=document.getElementById('aiOpen');
+ const historyKey='my-2027-planner-ai-chat-v1';
+ let messages=[];
+ try{messages=JSON.parse(localStorage.getItem(historyKey)||'[]')}catch(e){}
+ if(!Array.isArray(messages))messages=[];
+
+ function save(){localStorage.setItem(historyKey,JSON.stringify(messages.slice(-60)))}
+ function show(){
+   log.innerHTML='';
+   messages.forEach(m=>{
+     const div=document.createElement('div');
+     div.className='aiMsg '+(m.role==='user'?'aiUser':'aiBot');
+     div.textContent=m.content;
+     log.appendChild(div);
+   });
+   log.scrollTop=log.scrollHeight;
+ }
+ open.onclick=()=>{box.classList.add('open');open.style.display='none';show();input.focus()};
+ document.getElementById('aiClose').onclick=()=>{box.classList.remove('open');open.style.display='block'};
+
+ function plannerContext(){
+   try{
+     const p=JSON.parse(localStorage.getItem('my-2027-planner-standalone-v1')||'{}');
+     return {
+       goals:p.goals||[],
+       tasks:(p.tasks||[]).slice(-30),
+       events:(p.events||[]).slice(-30),
+       habits:p.habitLog||{},
+       journal:(p.journal||[]).slice(-10),
+       wellness:p.checks||{},
+       notes:p.notes||''
+     };
+   }catch(e){return {}}
+ }
+
+ async function send(e){
+   e.preventDefault();
+   const question=input.value.trim();
+   if(!question)return;
+   messages.push({role:'user',content:question});
+   input.value='';
+   save();show();
+   status.textContent='Thinking...';
+   document.getElementById('aiSend').disabled=true;
+   try{
+     let code=sessionStorage.getItem('plannerAccessCode');
+     if(!code){
+       code=prompt('Enter your private planner access code:');
+       if(!code)throw new Error('Access code required.');
+       sessionStorage.setItem('plannerAccessCode',code);
+     }
+     const response=await fetch('/api/chat',{
+       method:'POST',
+       headers:{
+         'Content-Type':'application/json',
+         'x-planner-access-code':code
+       },
+       body:JSON.stringify({
+         messages:messages.slice(-20),
+         planner:plannerContext()
+       })
+     });
+     const result=await response.json();
+     if(!response.ok)throw new Error(result.error||'Request failed.');
+     messages.push({role:'assistant',content:result.reply});
+     save();show();
+     status.textContent='Ready';
+   }catch(err){
+     status.textContent=err.message||'Something went wrong.';
+   }finally{
+     document.getElementById('aiSend').disabled=false;
+   }
+ }
+ document.getElementById('aiForm').addEventListener('submit',send);
+ show();
+})();
+</script></body>
 </html>
