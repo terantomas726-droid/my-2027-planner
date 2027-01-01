@@ -60,10 +60,11 @@ ${JSON.stringify(planner || {}).slice(0, 12000)}
     const data = await response.json();
 
     if (!response.ok) {
-      return res.status(502).json({
-        error: "The AI service could not complete the request."
-      });
-    }
+  return res.status(502).json({
+    error: data.error?.message || "OpenAI request failed.",
+    openai_status: response.status
+  });
+}
 
     return res.status(200).json({
       reply: data.output_text || "I couldn't create a response. Please try again."
