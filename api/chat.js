@@ -66,9 +66,15 @@ ${JSON.stringify(planner || {}).slice(0, 12000)}
   });
 }
 
-    return res.status(200).json({
-      reply: data.output_text || "I couldn't create a response. Please try again."
-    });
+    const reply = (data.output || [])
+  .flatMap(item => item.content || [])
+  .filter(part => part.type === "output_text")
+  .map(part => part.text)
+  .join("\n");
+
+return res.status(200).json({
+  reply: reply || "The AI returned an empty response. Please try again."
+});
   } catch (error) {
     return res.status(500).json({ error: "Something went wrong." });
   }
